@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Skill Share Local</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f0f4f8; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);}
+        h2 { color: #007BFF; margin-bottom: 10px; }
+        input, select, textarea, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: 1px solid #ccc; }
+        button { background-color: #007BFF; color: white; border: none; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+        .section { margin-bottom: 30px; }
+        .teacher-card { background: #e6f0ff; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Skill Share Local</h2>
+
+        <!-- Signup Form -->
+        <div class="section">
+            <h3>Sign Up</h3>
+            <input type="text" id="full_name" placeholder="Full Name">
+            <input type="email" id="email" placeholder="Email">
+            <input type="password" id="password" placeholder="Password">
+            <input type="text" id="address" placeholder="Address">
+            <input type="text" id="phone" placeholder="Phone">
+            <input type="number" id="latitude" placeholder="Latitude">
+            <input type="number" id="longitude" placeholder="Longitude">
+            <button onclick="signup()">Sign Up</button>
+        </div>
+
+        <!-- Become Teacher Form -->
+        <div class="section">
+            <h3>Become a Teacher</h3>
+            <input type="number" id="teacher_id" placeholder="Your User ID">
+            <input type="text" id="skills" placeholder="Skills (comma separated)">
+            <input type="text" id="background" placeholder="Background Info">
+            <input type="text" id="qualifications" placeholder="Qualifications">
+            <input type="text" id="availability" placeholder="Availability (comma separated)">
+            <input type="text" id="modes" placeholder="Teaching Modes (in_person, zoom, facetime, text)">
+            <button onclick="becomeTeacher()">Submit</button>
+        </div>
+
+        <!-- Find Teachers -->
+        <div class="section">
+            <h3>Find Teachers</h3>
+            <input type="text" id="search_skill" placeholder="Skill">
+            <input type="number" id="search_lat" placeholder="Latitude">
+            <input type="number" id="search_lon" placeholder="Longitude">
+            <button onclick="findTeachers()">Search</button>
+            <div id="results"></div>
+        </div>
+
+        <!-- Leave Review -->
+        <div class="section">
+            <h3>Leave a Review</h3>
+            <input type="number" id="review_teacher_id" placeholder="Teacher ID">
+            <textarea id="review_text" placeholder="Your review"></textarea>
+            <button onclick="leaveReview()">Submit Review</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8000"; // Adjust if backend URL is different
+
+        async function signup() {
+            const data = {
+                full_name: document.getElementById("full_name").value,
+                email: document.getElementById("email").value,
+                password: document.getElementById("password").value,
+                address: document.getElementById("address").value,
+                phone: document.getElementById("phone").value,
+                latitude: parseFloat(document.getElementById("latitude").value),
+                longitude: parseFloat(document.getElementById("longitude").value)
+            };
+            const res = await fetch(`${API_URL}/signup`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            alert(JSON.stringify(result));
+        }
+
+        async function becomeTeacher() {
+            const user_id = parseInt(document.getElementById("teacher_id").value);
+            const data = {
+                skills: document.getElementById("skills").value.split(",").map(s => s.trim()),
+                background: document.getElementById("background").value,
+                qualifications: document.getElementById("qualifications").value,
+                availability: document.getElementById("availability").value.split(",").map(s => s.trim()),
+                teaching_modes: document.getElementById("modes").value.split(",").map(s => s.trim())
+            };
+            const res = await fetch(`${API_URL}/become_teacher/${user_id}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            alert(JSON.stringify(result));
+        }
+
+        async function findTeachers() {
+            const skill = document.getElementById("search_skill").value;
+            const lat = parseFloat(document.getElementById("search_lat").value);
+            const lon = parseFloat(document.getElementById("search_lon").value);
+            const res = await fetch(`${API_URL}/find_teachers?skill=${skill}&latitude=${lat}&longitude=${lon}`);
+            const teachers = await res.json();
+            const container = document.getElementById("results");
+            container.innerHTML = "";
+            teachers.forEach(t => {
+                const div = document.createElement("div");
+                div.className = "teacher-card";
+                div.innerHTML = `<strong>${t.full_name}</strong><br>Skills: ${t.skills_offered.join(", ")}<br>Availability: ${t.availability.join(", ")}`;
+                container.appendChild(div);
+            });
+        }
+
+        async function leaveReview() {
+            const teacher_id = parseInt(document.getElementById("review_teacher_id").value);
+            const review = document.getElementById("review_text").value;
+            const res = await fetch(`${API_URL}/leave_review/${teacher_id}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ review })
+            });
+            const result = await res.json();
+            alert(JSON.stringify(result));
+        }
+    </script>
+</body>
+</html>
